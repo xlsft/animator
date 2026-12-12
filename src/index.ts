@@ -123,6 +123,16 @@ export function createAnimator(svg: SVGSVGElement, icon: Definition, initial: Op
         })
     }
 
+    // Some frameworks detach the SVG before cleanup. getAnimations() then drops live tracks.
+    const owned = new Set<Animation>()
+    function start(target: Element, frames: Keyframe[], timing: KeyframeAnimationOptions) {
+        const animation = target.animate(frames, timing)
+        owned.add(animation)
+        const release = () => owned.delete(animation)
+        animation.finished.then(release, release)
+        return animation
+    }
+
     function animate(target: SVGElement, track: Track, cycle?: number, additive = false) {
         const easing = isSettle(track.easing)
             ? win.getComputedStyle(target).getPropertyValue('--ease-settle').trim() || settle : track.easing
@@ -134,7 +144,7 @@ export function createAnimator(svg: SVGSVGElement, icon: Definition, initial: Op
         }))
         const last = frames.at(-1)
         if (cycle && last && last.offset !== 1) frames.push({ ...last, offset: 1 })
-        return target.animate(frames, {
+        return start(target, frames, {
             composite: additive ? 'add' : 'replace',
             duration: (cycle ?? track.duration) / speed,
             delay: cycle ? 0 : track.delay / speed,
@@ -155,7 +165,7 @@ export function createAnimator(svg: SVGSVGElement, icon: Definition, initial: Op
             const layer = icon.layers[i]
             const track = key ? layer.cycles?.[key] : undefined
             if (track) {
-                const animation = node.animate(track.frames.map(frame => ({ ...frame })), {
+                const animation = start(node, track.frames.map(frame => ({ ...frame })), {
                     composite: layer.turn ? 'add' : 'replace',
                     duration: track.duration, delay: track.delay, easing: track.easing, iterations: Infinity,
                 })
@@ -193,12 +203,12 @@ export function createAnimator(svg: SVGSVGElement, icon: Definition, initial: Op
         const duration = icon.transition.duration / speed
         if (symmetry && typeof progress === 'number') {
             const turn = Math.ceil(progress * symmetry) * 360 / symmetry
-            target.animate([
+            start(target, [
                 { d: frame.d, transform: 'rotate(' + progress * 360 + 'deg)', easing: 'ease-out' },
                 { d: frame.d, transform: 'rotate(' + turn + 'deg)', offset: 0.65, easing: 'ease-out' },
                 { d: 'path("' + layer.d + '")', transform: 'rotate(' + turn + 'deg)' },
             ], { duration })
-        } else target.animate([frame, {}], { duration, easing: 'ease-out' })
+        } else start(target, [frame, {}], { duration, easing: 'ease-out' })
     }
 
     function apply(next: string, retime = false) {
@@ -275,7 +285,8 @@ export function createAnimator(svg: SVGSVGElement, icon: Definition, initial: Op
             revision++
             win.clearTimeout(timer)
             reduced?.removeEventListener('change', preference)
-            for (const animation of animations()) animation.cancel()
+            for (const animation of owned) animation.cancel()
+            owned.clear()
             root.remove()
         },
     }
