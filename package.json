@@ -1,0 +1,69 @@
+{
+  "name": "@xlsft/animator",
+  "version": "0.1.0",
+  "description": "Declarative SVG icon motion with named states, gestures and loops for the DOM, Vue and Nuxt.",
+  "license": "MIT",
+  "author": "xlsft",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlsft/animator.git"
+  },
+  "homepage": "https://github.com/xlsft/animator#readme",
+  "bugs": "https://github.com/xlsft/animator/issues",
+  "keywords": [
+    "svg",
+    "icons",
+    "animation",
+    "web-animations",
+    "vue",
+    "nuxt",
+    "iconify"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./vue": "./dist/vue.js",
+    "./nuxt": "./dist/nuxt.js",
+    "./preview": "./dist/preview.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@nuxt/kit": ">=3.16.0",
+    "sharp": ">=0.34.3",
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@nuxt/kit": {
+      "optional": true
+    },
+    "sharp": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@nuxt/kit": "^4.2.0",
+    "@nuxt/schema": "^4.7.1",
+    "@types/node": "^24.0.0",
+    "jsdom": "^27.0.0",
+    "sharp": "^0.34.3",
+    "typescript": "~5.9.3",
+    "vue": "^3.5.0"
+  }
+}
