@@ -59,7 +59,7 @@ export async function render(name: string, icon: Definition, output: string): Pr
     const length = state ? intro + total + 400 : Math.max(2400, action + 480)
     const inset = 26
     const right = 800 - inset
-    const labels = variants ? steps.filter(step => step.play || (intro && step.key === icon.default)).map(step => step.key + ' · play') : []
+    const labels = variants ? steps.filter(step => step.play || (intro && step.key === icon.default)).map(step => step.key + ' / play') : []
     const captions = [...names, ...labels, 'play'].map(key => `0.5× / ${key}`)
     const size = Math.min(18, 220 / Math.max(...captions.map(text => measure(text, 1))))
     const end = right - Math.max(...captions.map(text => measure(text, size))) - 32
@@ -93,7 +93,7 @@ export async function render(name: string, icon: Definition, output: string): Pr
             const ms = opening ? time - 240 : clock - (replay ? step.at : step?.start ?? total)
             const progress = state ? Math.min(1, clock / total) : Math.max(0, Math.min(1, ms / action))
             const { paths, transform } = sampleIcon(icon, ms, last, key, gesture, step?.period, step ? clock - step.start : ms)
-            const label = variants ? key + ' · play' : 'play'
+            const label = variants ? key + ' / play' : 'play'
             const caption = `${speed}× / ${gesture ? label : key}`
             const frame = `<g fill="#fff">
                 <rect width="800" height="256" fill="#000"/>
