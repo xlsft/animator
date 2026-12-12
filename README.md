@@ -10,14 +10,9 @@ The TypeScript core has no runtime dependencies. Vue, Nuxt and offline GIF rende
 
 ## Get started
 
-Before the first npm release, build a tarball from this repository with Node.js 24.
-
 ```sh
-npm ci
-npm pack
+npm install @xlsft/animator
 ```
-
-Install the resulting file in your application with `npm install /path/to/xlsft-animator-0.1.0.tgz`. After publication, use `npm install @xlsft/animator`.
 
 Start with a button and an empty SVG. The button owns the accessible label and pressed state.
 
