@@ -1,7 +1,7 @@
 {
   "name": "@xlsft/animator",
   "version": "0.1.1",
-  "description": "Declarative SVG icon motion with named states, gestures and loops for the DOM, Vue and Nuxt.",
+  "description": "Declarative SVG icon motion with named states, gestures and loops for the DOM, React, Svelte, Vue and Nuxt.",
   "license": "MIT",
   "author": "xlsft",
   "repository": {
@@ -17,7 +17,9 @@
     "web-animations",
     "vue",
     "nuxt",
-    "iconify"
+    "iconify",
+    "react",
+    "svelte"
   ],
   "type": "module",
   "sideEffects": false,
@@ -31,19 +33,28 @@
     "./vue": "./dist/vue.js",
     "./nuxt": "./dist/nuxt.js",
     "./preview": "./dist/preview.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./react": "./dist/react.js",
+    "./svelte": {
+      "types": "./dist/svelte.d.ts",
+      "svelte": "./dist/svelte.js",
+      "browser": "./dist/svelte.client.js",
+      "default": "./dist/svelte.server.js"
+    }
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/artwork.mjs",
+    "build": "tsc -p tsconfig.json && node scripts/artwork.mjs && node scripts/svelte.mjs",
     "test": "node --test test/*.test.mjs",
     "prepack": "npm run build"
   },
   "peerDependencies": {
     "@nuxt/kit": ">=3.16.0",
+    "react": "^18.0.0 || ^19.0.0",
     "sharp": ">=0.34.3",
+    "svelte": "^5.60.2",
     "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
@@ -55,6 +66,12 @@
     },
     "vue": {
       "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -62,9 +79,13 @@
     "@nuxt/kit": "^4.2.0",
     "@nuxt/schema": "^4.7.1",
     "@types/node": "^24.0.0",
+    "@types/react": "^19.3.3",
     "fontkit": "^3.0.0",
     "jsdom": "^27.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "sharp": "^0.34.3",
+    "svelte": "^5.60.2",
     "typescript": "~5.9.3",
     "vue": "^3.5.0"
   }
