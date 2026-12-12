@@ -4,7 +4,7 @@ export function escapeXml(value: string) {
     return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
-const NUMBER = /-?(?:\d*\.)?\d+/g
+const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g
 
 const methods = {
     cubic(a: number, b: number, t: number): number {
@@ -38,7 +38,13 @@ const methods = {
     mix(start: string, end: string, p: number): string {
         const values = end.match(NUMBER) ?? []
         let i = 0
-        return start.replace(NUMBER, value => String(+value + (Number(values[i++]) - +value) * p))
+        let previousEnd = -1
+        return start.replace(NUMBER, (value, offset: number) => {
+            // SVG allows adjacent numbers such as 10-2. Interpolation can erase the sign.
+            const separator = offset === previousEnd ? ' ' : ''
+            previousEnd = offset + value.length
+            return separator + String(+value + (Number(values[i++]) - +value) * p)
+        })
     },
 
     sample(track: Track | undefined, ms: number): Frame {
