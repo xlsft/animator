@@ -153,3 +153,49 @@ test('without Web Animations the last pose is visible and has no transition', as
     assert.equal(svg.getAttribute('width'), '16')
     controller.destroy()
 })
+
+test('play selects the current action, skips hidden layers and falls back to motion', async () => {
+    const back = { ...motion, duration: 450 }
+    const { controller, animations, svg } = mount({ active: true }, {
+        ...icon,
+        layers: [
+            { d: 'M1 1h3', motion, actions: { done: back } },
+            { d: 'M2 2h3', show: ['failed'], motion },
+        ],
+    })
+    const play = controller.play()
+    assert.equal(animations.size, 1)
+    const [action] = animations
+    assert.equal(action.timing.duration, 450)
+    assert.equal(action.effect.target, svg.querySelector('path'))
+    controller.update({ state: 'failed' })
+    controller.update({ state: 'idle' })
+    action.cancel()
+    await play
+    const fallback = controller.play()
+    assert.equal(animations.size, 1)
+    assert.equal([...animations][0].timing.duration, 250)
+    controller.destroy()
+    await fallback
+})
+
+test('an action on a looping state preserves the underlying cycle', async () => {
+    const { controller, animations } = mount({ state: 'running' }, {
+        ...icon, actions: { running: motion },
+    })
+    const [cycle] = animations
+    const playing = controller.play()
+    await controller.play()
+    assert.equal(animations.size, 2)
+    const action = [...animations].find(a => a.id === 'action')
+    assert.equal(action.timing.iterations, 1)
+    action.cancel()
+    await playing
+    assert.deepEqual([...animations], [cycle])
+    controller.destroy()
+})
+
+test('unknown gesture keys are rejected on groups and layers', () => {
+    assert.throws(() => resolveIcon({ ...icon, actions: { typo: motion } }), /Unknown action state/)
+    assert.throws(() => resolveIcon({ ...icon, layers: [{ d: 'M1 1', actions: { typo: motion } }] }), /Unknown action state/)
+})

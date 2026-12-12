@@ -15,11 +15,16 @@ export interface Track {
     easing: string
 }
 
-/** A path and its optional endpoint or one-shot track. */
-export interface Layer {
+/** One-shot gestures on an icon or a layer. */
+export interface Playback {
+    /** Default gesture. A matching state action takes precedence. */
+    motion?: Track
+    actions?: Record<string, Track>
+}
+
+export interface Layer extends Playback {
     d: string
     origin?: string
-    motion?: Track
     /** State-specific repeating tracks. Only the transform repeats when d is fixed. */
     cycles?: Record<string, Track & { d?: string, symmetry?: number }>
     start?: string
@@ -45,7 +50,7 @@ export interface Pose {
 export type Input = Definition<Layer | (Omit<Layer, 'd'> & { path: number })> & { source?: string }
 
 /** Resolved definitions always have a concrete path on every layer. */
-export type Definition<L = Layer> = { origin: string, layers: L[], motion?: Track } & ({
+export type Definition<L = Layer> = Playback & { origin: string, layers: L[] } & ({
     states?: undefined
     default?: undefined
     active?: undefined

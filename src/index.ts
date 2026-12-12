@@ -1,3 +1,4 @@
+import { gestureFor } from './gesture.js'
 import type { Definition, Input, Layer, Track } from './types.js'
 export type * from './types.js'
 
@@ -28,6 +29,12 @@ export function resolveIcon(input: Input, collections: Collections = {}): Defini
     if (icon.states && (!Object.hasOwn(icon.states, icon.default) ||
         (icon.active !== undefined && !Object.hasOwn(icon.states, icon.active)))) {
         throw new Error('Unknown default or active state')
+    }
+    for (const part of [icon, ...icon.layers]) {
+        for (const key of Object.keys(part.actions ?? {})) {
+            if (!icon.states || !Object.hasOwn(icon.states, key)) throw new Error('Unknown action state: ' + key)
+            if ('show' in part && part.show && !part.show.includes(key)) throw new Error('Hidden action layer: ' + key)
+        }
     }
     const layers = icon.layers.map((layer, index): Layer => {
         if ('path' in layer) {
@@ -160,11 +167,16 @@ export function createAnimator(svg: SVGSVGElement, icon: Definition, initial: Op
         const pose = icon.states?.[current]
         const key = loop && pose?.loop ? current : undefined
         const actions: Animation[] = []
+        const explicit = !loop && repeating
+        const group = key ? undefined : gestureFor(icon, current, pose?.end, explicit)
+        const tracks = icon.layers.map(layer => key
+            ? layer.motion
+            : gestureFor(layer, current, pose?.end, explicit))
         const cycle = loop
-            ? Math.max(...[icon, ...icon.layers].map(({ motion }) => motion ? motion.duration + motion.delay : 0))
+            ? Math.max(0, ...[group, ...tracks].map(track => track ? track.duration + track.delay : 0))
                 + (key ? 0 : delay * speed)
             : undefined
-        if (!key && icon.motion) actions.push(animate(root, icon.motion, cycle))
+        if (group) actions.push(animate(root, group, cycle))
         nodes.forEach((node, i) => {
             const layer = icon.layers[i]
             const track = key ? layer.cycles?.[key] : undefined
@@ -175,8 +187,8 @@ export function createAnimator(svg: SVGSVGElement, icon: Definition, initial: Op
                 })
                 animation.id = 'cycle'
                 animation.playbackRate = speed
-            } else if (layer.motion && !(pose?.end && layer.endD && layer.motion.frames.some(f => f.d))) {
-                actions.push(animate(node, layer.motion, cycle, !!layer.turn))
+            } else if (tracks[i] && (!key || !layer.show || layer.show.includes(key))) {
+                actions.push(animate(node, tracks[i], cycle, !!layer.turn))
             }
         })
         for (const action of actions) action.id = 'action'
@@ -261,7 +273,8 @@ export function createAnimator(svg: SVGSVGElement, icon: Definition, initial: Op
 
     return {
         async play() {
-            if (destroyed || repeating || staticOnly() || animations().some(a => a.id === 'action')) return
+            if (destroyed || (repeating && !icon.states?.[current]?.loop) || staticOnly() ||
+                animations().some(a => a.id === 'action' && a.effect?.getComputedTiming().endTime !== Infinity)) return
             const actions = run(false)
             if (actions.length) {
                 void schedule()

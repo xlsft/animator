@@ -22,7 +22,9 @@ const props = {
         transition: { duration: 100, easing: 'settle' },
         states: { idle: {}, done: { end: true }, failed: {}, pending: { loop: true } },
         layers: [
-            { d: 'M4 5V19', endD: 'M20 5V19', origin: '12px 12px', motion: track, cycles: { pending: { ...track, easing: 'settle' } } },
+            { d: 'M4 5V19', endD: 'M20 5V19', origin: '12px 12px', motion: track,
+              actions: { done: { ...track, duration: 540 }, pending: track },
+              cycles: { pending: { ...track, easing: 'settle' } } },
             { d: 'M4 5L20 19', show: ['failed'] },
         ],
     },
@@ -77,6 +79,7 @@ for (const [framework, ssr] of Object.entries(render)) {
             action.pause()
             action.currentTime = 120
         })
+        assert.equal(await page.evaluate(() => action.effect.getTiming().duration), 540)
         await update({ state: 'failed', size: 22 })
         await page.waitForFunction(() => document.querySelector('svg').getAttribute('width') === '22')
         await update({ state: 'idle', size: 24 })
@@ -89,6 +92,8 @@ for (const [framework, ssr] of Object.entries(render)) {
         await update({ state: 'pending' })
         await page.waitForFunction(() => tracks().some(a => a.id === 'cycle'))
         await page.evaluate(() => { window.spin = tracks().find(a => a.id === 'cycle') })
+        await page.evaluate(() => player.play())
+        assert.ok(await page.evaluate(() => tracks().includes(spin) && spin.playState === 'running'))
         await update({ speed: 2 })
         await page.waitForFunction(() => spin.playbackRate === 2 && spin.currentTime > 0)
         assert.ok(await page.evaluate(() => tracks().includes(spin)))
