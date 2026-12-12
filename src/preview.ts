@@ -1,3 +1,4 @@
+import { gestureFor } from './gesture.js'
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import type { Definition } from './types.js'
@@ -28,10 +29,15 @@ function lettering(text: string, x: number, y: number, size: number) {
  */
 export async function render(name: string, icon: Definition, output: string): Promise<void> {
     const state = !!icon.states
-    const action = Math.max(0, ...[icon, ...icon.layers].map(({ motion }) => motion ? motion.duration + motion.delay : 0))
+    const names = state ? [icon.default, ...Object.keys(icon.states).filter(key => key !== icon.default)] : []
+    const parts = [icon, ...icon.layers]
+    const selection = (key: string) => parts.map(part =>
+        gestureFor(part, key, icon.states?.[key]?.end, !!icon.states?.[key]?.loop))
+    const initial = selection(icon.default ?? '')
+    const duration = (tracks: typeof initial) => Math.max(0, ...tracks.map(t => t ? t.delay + t.duration : 0))
+    const action = duration(initial)
     if (!state && !action) throw new Error('Preview requires a motion track or named states')
     const intro = state && action ? action + 480 : 0
-    const names = state ? [icon.default, ...Object.keys(icon.states).filter(key => key !== icon.default)] : []
     let total = 0
     const steps = names.map(key => {
         const start = total
@@ -42,17 +48,23 @@ export async function render(name: string, icon: Definition, output: string): Pr
             return layer.motion ? layer.motion.delay + layer.motion.duration : 0
         })) : 0
         const lead = Math.max(0, ...icon.layers.map(layer => layer.cycles?.[key]?.delay ?? 0))
-        total += period ? lead + 3 * period : 800
-        return { key, start, period }
+        const tracks = selection(key)
+        const play = tracks.some((track, i) => track && track !== initial[i]) ? duration(tracks) : 0
+        const at = start + Math.max(480, (icon.transition?.duration ?? 0) + 120)
+        const hold = period ? lead + 3 * period : 800
+        total += play ? Math.max(hold, at - start + play + 240) : hold
+        return { key, start, period, at, play }
     })
+    const variants = steps.some(step => step.play)
     const length = state ? intro + total + 400 : Math.max(2400, action + 480)
     const inset = 26
     const right = 800 - inset
-    const captions = [...names, 'play'].map(key => `0.5× / ${key}`)
+    const labels = variants ? steps.filter(step => step.play || (intro && step.key === icon.default)).map(step => step.key + ' · play') : []
+    const captions = [...names, ...labels, 'play'].map(key => `0.5× / ${key}`)
     const size = Math.min(18, 220 / Math.max(...captions.map(text => measure(text, 1))))
     const end = right - Math.max(...captions.map(text => measure(text, size))) - 32
     const first = inset + 187 + 32
-    const left = intro ? first + 38 : first
+    const left = intro || variants ? first + 38 : first
     const ticks = steps.slice(1).map(({ start }) =>
         `<rect x="${left + (end - left) * start / total - 1.5}" y="280" width="3" height="16"/>`).join('')
     const titleSize = Math.min(23, 740 / Math.max(1, measure(name, 1)))
@@ -71,15 +83,18 @@ export async function render(name: string, icon: Definition, output: string): Pr
     for (const speed of [1, 0.5]) {
         for (let time = 0; time < length; time += 40 * speed) {
             const clock = time - intro
-            const gesture = !state || clock < 0
+            const opening = !state || clock < 0
             const index = clock >= total ? steps.length : steps.findLastIndex(step => step.start <= clock)
             const step = steps[index]
             const key = step?.key ?? names[0] ?? ''
-            const last = names[index - 1] ?? key
-            const ms = gesture ? time - 240 : clock - (step?.start ?? total)
+            const replay = step && clock >= step.at && clock < step.at + step.play
+            const gesture = opening || !!replay
+            const last = gesture ? key : names[index - 1] ?? key
+            const ms = opening ? time - 240 : clock - (replay ? step.at : step?.start ?? total)
             const progress = state ? Math.min(1, clock / total) : Math.max(0, Math.min(1, ms / action))
-            const { paths, transform } = sampleIcon(icon, ms, last, key, gesture, step?.period)
-            const caption = `${speed}× / ${gesture ? 'play' : key}`
+            const { paths, transform } = sampleIcon(icon, ms, last, key, gesture, step?.period, step ? clock - step.start : ms)
+            const label = variants ? key + ' · play' : 'play'
+            const caption = `${speed}× / ${gesture ? label : key}`
             const frame = `<g fill="#fff">
                 <rect width="800" height="256" fill="#000"/>
                 <g transform="translate(328 38) scale(6) ${transform}" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${paths}</g>
@@ -88,7 +103,7 @@ export async function render(name: string, icon: Definition, output: string): Pr
                 <g fill="#fff">
                     ${logo}
                     <rect x="${left}" y="283" width="${end - left}" height="10" opacity=".24"/>
-                    ${intro ? `<rect x="${first}" y="283" width="26" height="10" opacity="${gesture ? 1 : .24}"/>` : ''}
+                    ${intro || variants ? `<rect x="${first}" y="283" width="26" height="10" opacity="${gesture ? 1 : .24}"/>` : ''}
                     <rect x="${left}" y="283" width="${(end - left) * Math.max(0, progress)}" height="10"/>
                     <g fill="#2b7fff">${ticks}</g>
                     ${reuse(lettering(caption, right - measure(caption, size), 294, size))}

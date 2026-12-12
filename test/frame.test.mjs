@@ -30,3 +30,10 @@ test('compressed decimals and exponents keep their boundaries in path data', () 
     const { paths } = sampleIcon({ ...icon, layers }, 50, 'start', 'end', false)
     assert.match(paths, /d="M0\.75 0\.75L0\.05 1"/)
 })
+
+test('the offline sampler uses the gesture for the selected pose', () => {
+    const layer = { d, endD, motion, actions: { end: { ...motion, frames: [...motion.frames].reverse() } } }
+    const data = { ...icon, layers: [layer] }
+    assert.match(sampleIcon(data, 0, 'end', 'end', true).paths, /C15 8.1 9 0.9 4 3.459/)
+    assert.match(sampleIcon(data, 0, 'start', 'start', true).paths, /C14 5.1 10 -2 4 3.459/)
+})

@@ -1,3 +1,4 @@
+import { gestureFor } from './gesture.js'
 import type { Frame, Definition, Track } from './types.js'
 
 export function escapeXml(value: string) {
@@ -75,7 +76,7 @@ const methods = {
 }
 
 /** Sample a single pose or gesture for offline SVG composition. */
-export function sampleIcon(icon: Definition, ms: number, last: string, key: string, gesture: boolean, periodMs?: number) {
+export function sampleIcon(icon: Definition, ms: number, last: string, key: string, gesture: boolean, periodMs?: number, poseMs = ms) {
     const state = !!icon.states
     const duration = icon.transition?.duration ?? 1
     const from = state && icon.states[last]?.end ? 1 : 0
@@ -84,15 +85,16 @@ export function sampleIcon(icon: Definition, ms: number, last: string, key: stri
     const p = from + (to - from) * t
     const impact = state && key !== last ? icon.impact?.[to ? 'end' : 'start'] : undefined
     const contact = impact?.from && impact.from !== last ? undefined : impact
-    const group = methods.sample(gesture ? icon.motion : contact, ms)
-    const playing = gesture || icon.states?.[key]?.loop
+    const group = methods.sample(gesture ? gestureFor(icon, key, !!to, !!icon.states?.[key]?.loop) : contact, ms)
+    const looping = icon.states?.[key]?.loop
     const paths = icon.layers.map(layer => {
-        const cycle = gesture ? undefined : layer.cycles?.[key]
-        const track = playing ? cycle ?? layer.motion : undefined
+        const action = gesture ? gestureFor(layer, key, !!to, !!looping) : undefined
+        const cycle = layer.cycles?.[key]
+        const track = looping ? cycle ?? layer.motion : undefined
         const lead = cycle?.delay ?? 0
         const period = cycle?.duration ?? periodMs
-        const elapsed = period && ms >= lead ? lead + (ms - lead) % period : ms
-        const frame = methods.sample(track, elapsed)
+        const elapsed = period && poseMs >= lead ? lead + (poseMs - lead) % period : poseMs
+        const frame = action ? methods.sample(action, ms) : methods.sample(track, elapsed)
         const visible = (pose: string) => !layer.show || layer.show.includes(pose) ? 1 : 0
         const alpha = visible(last) + (visible(key) - visible(last)) * t
         const pose = (id: string, end: number) => layer.turn?.[id] ?? (end ? layer.end : layer.start)
@@ -101,7 +103,7 @@ export function sampleIcon(icon: Definition, ms: number, last: string, key: stri
         const poseTransform = start && end ? methods.mix(start, end, t) : undefined
         const move = poseTransform && layer.turn && frame.transform && frame.transform !== 'none'
             ? `${poseTransform} ${frame.transform}`
-            : poseTransform ?? frame.transform
+            : frame.transform || poseTransform || ''
         const contour = (id: string, end: number) => layer.cycles?.[id]?.d ?? (end && layer.endD ? layer.endD : layer.d)
         const d = frame.d?.slice(6, -2) ?? (layer.cycles || layer.endD
             ? methods.mix(contour(last, from), contour(key, to), t)
