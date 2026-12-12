@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="https://github.com/xlsft/animator"><img src="https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/banner.gif?v=ad3a8c78ca35" alt="xlsft’s animator. Six SVG icons playing, ringing, syncing, separating, checking and measuring." width="100%"></a>
+  <a href="https://github.com/xlsft/animator"><img src="https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/banner.gif?v=eaaa6b3a49b0" alt="xlsft’s animator. Six SVG icons playing, ringing, syncing, separating, checking and measuring." width="100%"></a>
 </p>
 
 **xlsft\`s animator** gives SVG icons actions and named states. Ring a bell once, keep a sync indicator spinning while a request runs, then draw a check when it succeeds. One JSON file describes each icon. Your application decides what happens next.
 
 The TypeScript core has no runtime dependencies. React, Svelte, Vue, Nuxt and offline GIF rendering are separate entry points.
 
-[Get started](#get-started) · [Playback](#playback) · [React](#react) · [Svelte](#svelte) · [Vue](#vue) · [Nuxt](#nuxt) · [Iconify](#iconify) · [Previews](#previews)
+[Get started](#get-started) / [Playback](#playback) / [React](#react) / [Svelte](#svelte) / [Vue](#vue) / [Nuxt](#nuxt) / [Iconify](#iconify) / [Previews](#previews)
 
 ## Get started
 
@@ -205,7 +205,7 @@ node .agents/skills/animate-icons/scripts/preview.mjs examples/gauge.json gauge.
 
 ## Previews
 
-| One shot · [layers.json](https://github.com/xlsft/animator/blob/main/examples/layers.json) | Named states · [gauge.json](https://github.com/xlsft/animator/blob/main/examples/gauge.json) |
+| One shot / [layers.json](https://github.com/xlsft/animator/blob/main/examples/layers.json) | Named states / [gauge.json](https://github.com/xlsft/animator/blob/main/examples/gauge.json) |
 | --- | --- |
 | ![Layers separate and settle back into a stack](https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/layers.gif) | ![Gauge needle moves through low, mid and high and vibrates at high](https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/gauge.gif) |
 
@@ -222,4 +222,4 @@ await render('check', check, 'check.gif')
 
 In Nuxt, `previews: true` caches GIFs under the build directory and adds local links to the generated catalog.
 
-[Contributing](https://github.com/xlsft/animator/blob/main/CONTRIBUTING.md) · [Discussions](https://github.com/xlsft/animator/discussions) · [MIT](https://github.com/xlsft/animator/blob/main/LICENSE)
+[Contributing](https://github.com/xlsft/animator/blob/main/CONTRIBUTING.md) / [Discussions](https://github.com/xlsft/animator/discussions) / [MIT](https://github.com/xlsft/animator/blob/main/LICENSE)

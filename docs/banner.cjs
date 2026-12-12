@@ -41,7 +41,7 @@ function line(text, weight, size, baseline, color, left = 56) {
 const type =
     brand +
     line('Give your icons a pulse.', 600, 30, 241, '#fafafa').svg +
-    line('TypeScript · Vue · Nuxt · React · Svelte', 400, 21, 282, '#a1a1aa')
+    line('TypeScript / Vue / Nuxt / React / Svelte', 400, 21, 282, '#a1a1aa')
         .svg
 const black = '#0a0a0c',
     white = '#fafafa',
