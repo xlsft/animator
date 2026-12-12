@@ -6,10 +6,11 @@ Use Node.js 24 and npm. Run these checks from the repository root.
 npm ci
 npm run build
 npm test
+npm run test:browser
 npm pack --dry-run
 ```
 
-Tests import the built files. Rebuild after editing TypeScript. Keep each commit focused on one change. Reproduce timing bugs with a short sequence of calls, including the state requested during playback.
+Browser tests use an installed stable Google Chrome via Playwright. Tests import the built files. Rebuild after editing TypeScript. Keep each commit focused on one change. Reproduce timing bugs with a short sequence of calls, including the state requested during playback.
 
 For visible changes, attach a recording and check reduced motion. Keep browser globals out of module initialization so server rendering stays safe.
 

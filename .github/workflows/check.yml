@@ -23,6 +23,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - run: npm run test:browser
       - run: npm pack --ignore-scripts
       - name: Test the packed core without optional peers
         run: |

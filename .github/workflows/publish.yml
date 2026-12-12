@@ -33,6 +33,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - run: npm run test:browser
       - run: npm pack --ignore-scripts
       - name: Publish the tested build
         run: npm publish ./*.tgz --ignore-scripts --access public --provenance
