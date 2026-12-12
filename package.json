@@ -1,6 +1,6 @@
 {
   "name": "@xlsft/animator",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Declarative SVG icon motion with named states, gestures and loops for the DOM, Vue and Nuxt.",
   "license": "MIT",
   "author": "xlsft",
