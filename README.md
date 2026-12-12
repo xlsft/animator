@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="https://github.com/xlsft/animator"><img src="https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/banner.gif?v=017a71dea3da" alt="xlsft’s animator. Six SVG icons playing, ringing, syncing, separating, checking and measuring." width="100%"></a>
+  <a href="https://github.com/xlsft/animator"><img src="https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/banner.gif?v=ad3a8c78ca35" alt="xlsft’s animator. Six SVG icons playing, ringing, syncing, separating, checking and measuring." width="100%"></a>
 </p>
 
 **xlsft\`s animator** gives SVG icons actions and named states. Ring a bell once, keep a sync indicator spinning while a request runs, then draw a check when it succeeds. One JSON file describes each icon. Your application decides what happens next.
 
-The TypeScript core has no runtime dependencies. Vue, Nuxt and offline GIF rendering are separate entry points.
+The TypeScript core has no runtime dependencies. React, Svelte, Vue, Nuxt and offline GIF rendering are separate entry points.
 
-[Get started](#get-started) · [Playback](#playback) · [Vue](#vue) · [Nuxt](#nuxt) · [Iconify](#iconify) · [Previews](#previews)
+[Get started](#get-started) · [Playback](#playback) · [React](#react) · [Svelte](#svelte) · [Vue](#vue) · [Nuxt](#nuxt) · [Iconify](#iconify) · [Previews](#previews)
 
 ## Get started
 
@@ -71,6 +71,50 @@ Call `icon.destroy()` when the host unmounts. The SVG inherits `currentColor` an
 A state requested during a one-shot gesture waits for it to finish. If several requests arrive, the most recent wins. A named state takes precedence over `active`. Delay controls the gap between gestures or the wait before switching state. Reduced motion keeps the requested pose visible.
 
 For a path morph, keep the same SVG commands in `d` and `endD`. Use `show` for layers that only appear in particular states. See the [definition types](https://github.com/xlsft/animator/blob/main/src/types.ts) for every field.
+
+## React
+
+React 18 and 19 can hydrate the server-rendered SVG. Keep the definition stable between renders. Replacing it starts a new controller.
+
+```tsx
+'use client'
+
+import { useState } from 'react'
+import { Animator } from '@xlsft/animator/react'
+import check from './check.json'
+
+export function Complete() {
+  const [done, setDone] = useState(false)
+  return (
+    <button aria-pressed={done} onClick={() => setDone(!done)}>
+      <Animator icon={check} active={done} size={24} />
+      Complete
+    </button>
+  )
+}
+```
+
+Use `createCatalog({ check })` for name-based rendering. A ref from `useRef<Handle>(null)` exposes `ref.current?.play()` on icons with a gesture.
+
+## Svelte
+
+The Svelte 5 entry (5.60.2 and later) provides the component source for Svelte-aware bundlers and compiled server and browser builds. The controller takes over the initial paths on mount.
+
+```svelte
+<script lang="ts">
+  import { Animator } from '@xlsft/animator/svelte'
+  import check from './check.json'
+
+  let done = $state(false)
+</script>
+
+<button aria-pressed={done} onclick={() => done = !done}>
+  <Animator icon={check} active={done} size={24} />
+  Complete
+</button>
+```
+
+For gestures, declare `let player: Handle` with `Handle` imported as a type from the Svelte entry. Use `bind:this={player}` on the component and call `player.play()` from an event handler.
 
 ## Vue
 

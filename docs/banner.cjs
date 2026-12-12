@@ -1,6 +1,6 @@
 // From the repository root, with FFmpeg on PATH:
 // npm install --no-save --package-lock=false @fontsource/cascadia-code fontkit @iconify-json/vadivam@1.2.9
-// npm run build && node docs/banner.cjs /path/to/assets/icons
+// npm run build && node docs/banner.cjs /path/to/assets/animations
 const { createHash } = require('node:crypto')
 const sharp = require('sharp')
 const { openSync } = require('fontkit')
@@ -41,7 +41,7 @@ function line(text, weight, size, baseline, color, left = 56) {
 const type =
     brand +
     line('Give your icons a pulse.', 600, 30, 241, '#fafafa').svg +
-    line('SVG motion for TypeScript, Vue and Nuxt.', 400, 21, 282, '#a1a1aa')
+    line('TypeScript · Vue · Nuxt · React · Svelte', 400, 21, 282, '#a1a1aa')
         .svg
 const black = '#0a0a0c',
     white = '#fafafa',
