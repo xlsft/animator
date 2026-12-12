@@ -1,6 +1,7 @@
 // From the repository root, with FFmpeg on PATH:
 // npm install --no-save --package-lock=false @fontsource/cascadia-code fontkit @iconify-json/vadivam@1.2.9
 // npm run build && node docs/banner.cjs /path/to/assets/icons
+const { createHash } = require('node:crypto')
 const sharp = require('sharp')
 const { openSync } = require('fontkit')
 const { execFileSync } = require('node:child_process')
@@ -206,6 +207,17 @@ async function render() {
             '0',
             'docs/assets/banner.gif',
         ])
+        // Give each distinct GIF a fresh URL in cached README previews.
+        const hash = createHash('sha256')
+            .update(fs.readFileSync('docs/assets/banner.gif'))
+            .digest('hex')
+            .slice(0, 12)
+        const readme = fs.readFileSync('README.md', 'utf8')
+        const updated = readme.replace(
+            /docs\/assets\/banner\.gif(?:\?v=[a-f0-9]+)?(?=")/,
+            `docs/assets/banner.gif?v=${hash}`,
+        )
+        if (readme !== updated) fs.writeFileSync('README.md', updated)
     } finally {
         fs.rmSync(dir, { recursive: true, force: true })
     }
