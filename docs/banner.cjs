@@ -112,8 +112,8 @@ const timeline = [
             [7800, 'low'],
         ],
     ],
-].map(([name, events], index) => {
-    const color = index % 2 ? black : white
+].map(([name, events]) => {
+    const color = white
     const input = JSON.parse(
         fs.readFileSync(path.join(source, name + '.json'), 'utf8'),
     )
