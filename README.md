@@ -1,0 +1,148 @@
+<p align="center">
+  <a href="https://github.com/xlsft/animator"><img src="https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/banner.gif" alt="xlsft’s animator. Six SVG icons playing, ringing, syncing, separating, checking and measuring." width="100%"></a>
+</p>
+
+**xlsft\`s animator** gives SVG icons actions and named states. Ring a bell once, keep a sync indicator spinning while a request runs, then draw a check when it succeeds. One JSON file describes each icon. Your application decides what happens next.
+
+The TypeScript core has no runtime dependencies. Vue, Nuxt and offline GIF rendering are separate entry points.
+
+[Get started](#get-started) · [Playback](#playback) · [Vue](#vue) · [Nuxt](#nuxt) · [Iconify](#iconify) · [Previews](#previews)
+
+## Get started
+
+Before the first npm release, build a tarball from this repository with Node.js 24.
+
+```sh
+npm ci
+npm pack
+```
+
+Install the resulting file in your application with `npm install /path/to/xlsft-animator-0.1.0.tgz`. After publication, use `npm install @xlsft/animator`.
+
+Start with a button and an empty SVG. The button owns the accessible label and pressed state.
+
+```html
+<button id="task" aria-pressed="false">
+  <svg width="24" height="24"></svg> Complete
+</button>
+```
+
+Save [check.json](https://github.com/xlsft/animator/blob/main/examples/check.json) next to your script. The first path draws a box. The second reveals the check as the state changes.
+
+```json
+{
+  "origin": "12px 12px",
+  "default": "empty",
+  "active": "checked",
+  "states": {
+    "empty": {},
+    "checked": { "end": true }
+  },
+  "transition": { "duration": 300, "easing": "ease-in-out" },
+  "layers": [
+    { "d": "M3 9Q3 3 9 3H15Q21 3 21 9V15Q21 21 15 21H9Q3 21 3 15Z" },
+    { "d": "M8 12L11 15L16 9", "draw": 13 }
+  ]
+}
+```
+
+```ts
+import { createAnimator } from '@xlsft/animator'
+import check from './check.json'
+
+const button = document.querySelector<HTMLButtonElement>('#task')!
+const icon = createAnimator(button.querySelector('svg')!, check)
+
+button.onclick = () => {
+  const done = button.getAttribute('aria-pressed') !== 'true'
+  button.setAttribute('aria-pressed', String(done))
+  icon.update({ state: done ? 'checked' : 'empty' })
+}
+```
+
+Call `icon.destroy()` when the host unmounts. The SVG inherits `currentColor` and uses a 24 × 24 viewBox.
+
+## Playback
+
+| Intent | Definition | Controller |
+| --- | --- | --- |
+| Run a gesture once | Add a `motion` track to the icon or a layer | `await icon.play()` |
+| Keep a pose | Declare `states`, `default` and `transition` | `icon.update({ state: 'checked' })` |
+| Toggle a binary icon | Set `active` to the second state’s name | `icon.update({ active: true })` |
+| Repeat a gesture | Supply a motion track | `icon.update({ loop: true, delay: 500 })` |
+| Spin until work finishes | Give a state `loop: true` and a layer a matching `cycles` track | Switch to that state, then send the result |
+| Adjust tempo | Durations are in milliseconds | `icon.update({ speed: 1.5 })` |
+
+A state requested during a one-shot gesture waits for it to finish. If several requests arrive, the most recent wins. A named state takes precedence over `active`. Delay controls the gap between gestures or the wait before switching state. Reduced motion keeps the requested pose visible.
+
+For a path morph, keep the same SVG commands in `d` and `endD`. Use `show` for layers that only appear in particular states. See the [definition types](https://github.com/xlsft/animator/blob/main/src/types.ts) for every field.
+
+## Vue
+
+With Vue 3.5+, the first pose renders on the server. Animation starts after mount.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { Animator } from '@xlsft/animator/vue'
+import check from './check.json'
+
+const done = ref(false)
+</script>
+
+<template>
+  <button :aria-pressed="done" @click="done = !done">
+    <Animator :icon="check" :active="done" size="24" />
+    Complete
+  </button>
+</template>
+```
+
+Use `createCatalog({ check })` from the same entry point for a component that accepts `name="check"`. For gestures, type the template ref with `Handle` and call `play()`.
+
+## Nuxt
+
+```ts
+export default defineNuxtConfig({
+  modules: ['@xlsft/animator/nuxt'],
+  animator: { dir: 'assets/icons', previews: false },
+})
+```
+
+Place `check.json` under `assets/icons` relative to `srcDir` (usually `app/assets/icons` in Nuxt 4). The module generates a typed catalog and registers the component.
+
+```vue
+<AnimatedIcon name="check" state="checked" />
+```
+
+## Iconify
+
+Reuse paths from a locally installed collection. With `@iconify-json/vadivam` installed, you can address its first path by index.
+
+```ts
+import { resolveIcon } from '@xlsft/animator'
+import { icons } from '@iconify-json/vadivam'
+
+const chart = resolveIcon({
+  source: 'vadivam:chart-line',
+  origin: '12px 12px',
+  layers: [{ path: 0 }],
+}, { vadivam: icons })
+```
+
+The resolver reads zero-based `<path d>` contours. It does not import styles, transforms or other SVG elements. In Nuxt, set `animator.collections` to `['vadivam']` to resolve sources at build time.
+
+## Previews
+
+Install `sharp` and run this in Node.js to share a GIF without starting a browser.
+
+```js
+import { render } from '@xlsft/animator/preview'
+import check from './check.json' with { type: 'json' }
+
+await render('check', check, 'check.gif')
+```
+
+In Nuxt, `previews: true` caches GIFs under the build directory and adds local links to the generated catalog.
+
+[Contributing](https://github.com/xlsft/animator/blob/main/CONTRIBUTING.md) · [Discussions](https://github.com/xlsft/animator/discussions) · [MIT](https://github.com/xlsft/animator/blob/main/LICENSE)

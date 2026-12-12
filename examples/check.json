@@ -1,0 +1,14 @@
+{
+  "origin": "12px 12px",
+  "default": "empty",
+  "active": "checked",
+  "states": {
+    "empty": {},
+    "checked": { "end": true }
+  },
+  "transition": { "duration": 300, "easing": "ease-in-out" },
+  "layers": [
+    { "d": "M3 9Q3 3 9 3H15Q21 3 21 9V15Q21 21 15 21H9Q3 21 3 15Z" },
+    { "d": "M8 12L11 15L16 9", "draw": 13 }
+  ]
+}
