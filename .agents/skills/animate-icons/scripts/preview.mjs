@@ -27,6 +27,9 @@ function checkTrack(track) {
         previous = frame.offset
     }
 }
+for (const part of [icon, ...icon.layers]) {
+    for (const track of Object.values(part.actions ?? {})) checkTrack(track)
+}
 if (icon.motion) checkTrack(icon.motion)
 for (const track of Object.values(icon.impact ?? {})) checkTrack(track)
 for (const layer of icon.layers) {

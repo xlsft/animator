@@ -64,6 +64,7 @@ Call `icon.destroy()` when the host unmounts. The SVG inherits `currentColor` an
 | Run a gesture once | Add a `motion` track to the icon or a layer | `await icon.play()` |
 | Keep a pose | Declare `states`, `default` and `transition` | `icon.update({ state: 'checked' })` |
 | Toggle a binary icon | Set `active` to the second state’s name | `icon.update({ active: true })` |
+| Play a different gesture for each state | Set `actions[stateName]` on the icon or a layer | `await icon.play()` |
 | Repeat a gesture | Supply a motion track | `icon.update({ loop: true, delay: 500 })` |
 | Spin until work finishes | Give a state `loop: true` and a layer a matching `cycles` track | Switch to that state, then send the result |
 | Adjust tempo | Durations are in milliseconds | `icon.update({ speed: 1.5 })` |
@@ -71,6 +72,29 @@ Call `icon.destroy()` when the host unmounts. The SVG inherits `currentColor` an
 A state requested during a one-shot gesture waits for it to finish. If several requests arrive, the most recent wins. A named state takes precedence over `active`. Delay controls the gap between gestures or the wait before switching state. Reduced motion keeps the requested pose visible.
 
 For a path morph, keep the same SVG commands in `d` and `endD`. Use `show` for layers that only appear in particular states. See the [definition types](https://github.com/xlsft/animator/blob/main/src/types.ts) for every field.
+
+### State-specific gestures
+
+`play()` uses the displayed state. Set `actions` on a shared layer to give the same path a different gesture in each pose. For example, this layer grows in front and recedes in back.
+
+```ts
+const layer = {
+    d: 'M6 6H18V18H6Z',
+    origin: '12px 12px',
+    actions: {
+        front: {
+            duration: 360, delay: 0, easing: 'ease-in-out',
+            frames: [1, 1.2, 1].map(s => ({ transform: `scale(${s})`, strokeWidth: 2 / s })),
+        },
+        back: {
+            duration: 420, delay: 0, easing: 'ease-in-out',
+            frames: [1, 0.8, 1].map(s => ({ transform: `scale(${s})`, strokeWidth: 2 / s })),
+        },
+    },
+}
+```
+
+Each visible layer and the group select their own track. A matching action overrides `motion`. Hidden layers stay idle. During a named loop only explicit actions play over the running cycle. The cycle continues underneath. A gesture leaves the state intact and the newest queued state takes effect once it finishes.
 
 ## React
 

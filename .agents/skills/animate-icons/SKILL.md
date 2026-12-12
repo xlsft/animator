@@ -12,6 +12,7 @@ Inspect the target project's catalog and search for an existing definition befor
 - **Gesture**. Put `motion` on the moving layer or the whole icon. Start and finish in the resting pose, allowing full rotations. See [layers](../../../examples/layers.json) for staggered motion.
 - **Persistent state**. Name the observable poses in `states`, set `default`, and supply `transition.duration` in ms and `transition.easing`. Set `active` only when a boolean has a clear destination. See [check](../../../examples/check.json).
 - **Combined behavior**. Keep both in one definition. A tap can call `play()` while the application sets `state`. During the gesture the latest request wins. Keep success and failure under application control.
+- **State gestures**. Use `actions[stateName]` on the group or a visible layer to override `motion` for that pose. Match the first and last frame to that pose. During a named loop only explicit actions run on `play()`. Keep the action on a separate layer when the cycle must stay visible.
 - **Loop**. Set the pose's `loop` to `true` for continuous work or `"optional"` for an opt-in effect. Put the repeating track in `layer.cycles[stateName]`. Match the seam, including direction and speed. See [gauge](../../../examples/gauge.json) for a fixed pivot, three positions and a delayed high-state tremor.
 
 ## Draw the parts
