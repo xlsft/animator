@@ -129,6 +129,12 @@ The resolver reads zero-based `<path d>` contours. It does not import styles, tr
 
 ## Previews
 
+| One shot · [layers.json](https://github.com/xlsft/animator/blob/main/examples/layers.json) | Named states · [gauge.json](https://github.com/xlsft/animator/blob/main/examples/gauge.json) |
+| --- | --- |
+| ![Layers separate and settle back into a stack](https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/layers.gif) | ![Gauge needle moves through low, mid and high and vibrates at high](https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/gauge.gif) |
+
+Both GIFs play at normal speed and half speed. The short segment on the gauge timeline marks a one-shot gesture. The longer segments show the named states, including three cycles of the high-state tremor.
+
 Install `sharp` and run this in Node.js to share a GIF without starting a browser.
 
 ```js

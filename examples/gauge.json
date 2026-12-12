@@ -1,0 +1,119 @@
+{
+    "origin": "12px 12px",
+    "layers": [
+        {
+            "d": "M19.997 20.5a10.1 10.1 0 0 0 2.003-6a10 10 0 0 0-20 0c0 2.153.72 4.28 2.003 6"
+        },
+        {
+            "d": "M12 14.5V8.84",
+            "origin": "12px 14.5px",
+            "motion": {
+                "duration": 580,
+                "delay": 0,
+                "easing": "ease-in-out",
+                "frames": [
+                    {
+                        "transform": "rotate(0deg)",
+                        "offset": 0
+                    },
+                    {
+                        "transform": "rotate(-45deg)",
+                        "offset": 0.29
+                    },
+                    {
+                        "transform": "rotate(24deg)",
+                        "offset": 0.52
+                    },
+                    {
+                        "transform": "rotate(-7deg)",
+                        "offset": 0.72
+                    },
+                    {
+                        "transform": "rotate(2deg)",
+                        "offset": 0.88
+                    },
+                    {
+                        "transform": "rotate(0deg)",
+                        "offset": 1
+                    }
+                ]
+            },
+            "start": "rotate(0deg)",
+            "end": "rotate(60deg)",
+            "turn": {
+                "low": "rotate(-60deg)"
+            },
+            "cycles": {
+                "high": {
+                    "duration": 800,
+                    "delay": 500,
+                    "easing": "linear",
+                    "frames": [
+                        {
+                            "offset": 0,
+                            "transform": "rotate(0deg)"
+                        },
+                        {
+                            "offset": 0.075,
+                            "transform": "rotate(2.5deg)"
+                        },
+                        {
+                            "offset": 0.16,
+                            "transform": "rotate(-1.8deg)"
+                        },
+                        {
+                            "offset": 0.24,
+                            "transform": "rotate(1.3deg)"
+                        },
+                        {
+                            "offset": 0.35,
+                            "transform": "rotate(-2.9deg)"
+                        },
+                        {
+                            "offset": 0.45,
+                            "transform": "rotate(2.1deg)"
+                        },
+                        {
+                            "offset": 0.54,
+                            "transform": "rotate(-0.7deg)"
+                        },
+                        {
+                            "offset": 0.65,
+                            "transform": "rotate(2.8deg)"
+                        },
+                        {
+                            "offset": 0.75,
+                            "transform": "rotate(-2.1deg)"
+                        },
+                        {
+                            "offset": 0.86,
+                            "transform": "rotate(1.5deg)"
+                        },
+                        {
+                            "offset": 0.94,
+                            "transform": "rotate(-0.9deg)"
+                        },
+                        {
+                            "offset": 1,
+                            "transform": "rotate(0deg)"
+                        }
+                    ]
+                }
+            }
+        }
+    ],
+    "default": "mid",
+    "states": {
+        "low": {},
+        "mid": {},
+        "high": {
+            "end": true,
+            "loop": "optional"
+        }
+    },
+    "transition": {
+        "duration": 500,
+        "easing": "linear(0, 0.078, 0.2642, 0.4949, 0.7213, 0.9119, 1.0509, 1.1355, 1.1717, 1.1706, 1.145, 1.1069, 1.066, 1.0294, 1.0008, 0.9818, 0.9718, 0.9694, 0.9722, 0.9781, 0.9853, 0.9921, 0.9978, 1.0019, 1.0043, 1.0053, 1.0052, 1.0043, 1.0031, 1.0019, 1.0008, 0.9999, 1)"
+    },
+    "impact": {}
+}
