@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.nuxt/
+.output/
+coverage/
+*.tgz
+*.log
+.env*
+.DS_Store
