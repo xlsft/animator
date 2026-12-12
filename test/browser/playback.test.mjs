@@ -22,7 +22,7 @@ const props = {
         transition: { duration: 100, easing: 'settle' },
         states: { idle: {}, done: { end: true }, failed: {}, pending: { loop: true } },
         layers: [
-            { d: 'M4 5V19', endD: 'M20 5V19', origin: '12px 12px', motion: track, cycles: { pending: track } },
+            { d: 'M4 5V19', endD: 'M20 5V19', origin: '12px 12px', motion: track, cycles: { pending: { ...track, easing: 'settle' } } },
             { d: 'M4 5L20 19', show: ['failed'] },
         ],
     },

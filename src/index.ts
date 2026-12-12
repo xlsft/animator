@@ -133,9 +133,13 @@ export function createAnimator(svg: SVGSVGElement, icon: Definition, initial: Op
         return animation
     }
 
+    function resolveEasing(target: SVGElement, easing: string) {
+        return isSettle(easing)
+            ? win.getComputedStyle(target).getPropertyValue('--ease-settle').trim() || settle : easing
+    }
+
     function animate(target: SVGElement, track: Track, cycle?: number, additive = false) {
-        const easing = isSettle(track.easing)
-            ? win.getComputedStyle(target).getPropertyValue('--ease-settle').trim() || settle : track.easing
+        const easing = resolveEasing(target, track.easing)
         const frames = track.frames.map((frame, index) => ({
             ...frame, easing,
             offset: cycle
@@ -167,7 +171,7 @@ export function createAnimator(svg: SVGSVGElement, icon: Definition, initial: Op
             if (track) {
                 const animation = start(node, track.frames.map(frame => ({ ...frame })), {
                     composite: layer.turn ? 'add' : 'replace',
-                    duration: track.duration, delay: track.delay, easing: track.easing, iterations: Infinity,
+                    duration: track.duration, delay: track.delay, easing: resolveEasing(node, track.easing), iterations: Infinity,
                 })
                 animation.id = 'cycle'
                 animation.playbackRate = speed

@@ -19,7 +19,7 @@ const icon = {
     ],
 }
 
-function mount(options = {}) {
+function mount(options = {}, definition = icon) {
     const { window } = new JSDOM('<svg></svg>')
     const svg = window.document.querySelector('svg')
     const animations = new Set()
@@ -37,7 +37,7 @@ function mount(options = {}) {
         animations.add(animation)
         return animation
     }
-    const controller = createAnimator(svg, icon, options)
+    const controller = createAnimator(svg, definition, options)
     return { controller, svg, animations, media, window }
 }
 
@@ -88,3 +88,68 @@ test('a named cycle changes speed in place and is cancelled on unmount', () => {
     assert.equal(animations.size, 0)
 })
 
+test('a delayed change can be superseded or cancelled by unmount', () => {
+    const { controller, window, svg } = mount({ delay: 50 })
+    const pending = new Map()
+    let sequence = 0
+    window.setTimeout = (fn, delay) => {
+        assert.equal(delay, 50)
+        pending.set(++sequence, fn)
+        return sequence
+    }
+    window.clearTimeout = id => pending.delete(id)
+    controller.update({ state: 'failed' })
+    controller.update({ state: 'done' })
+    assert.equal(pending.size, 1)
+    assert.equal(svg.querySelector('path').getAttribute('d'), 'M2 12H20')
+    for (const commit of pending.values()) commit()
+    assert.equal(svg.querySelector('path').getAttribute('d'), 'M2 10H20')
+    controller.update({ state: 'idle' })
+    controller.destroy()
+    assert.equal(pending.size, 0)
+})
+
+test('destroy invalidates a queued state even when play resolves afterwards', async () => {
+    const { controller, svg, animations } = mount()
+    const path = svg.querySelector('path')
+    const playing = controller.play()
+    controller.update({ state: 'done' })
+    controller.destroy()
+    await playing
+    await controller.play()
+    controller.update({ active: true })
+    assert.equal(path.getAttribute('d'), 'M2 12H20')
+    assert.equal(animations.size, 0)
+})
+
+test('optional cycles respect loop and retain the selected pose when stopped', () => {
+    const definition = { ...icon, states: { ...icon.states, running: { loop: 'optional' } } }
+    const { controller, animations } = mount({ state: 'running' }, definition)
+    assert.equal(animations.size, 0)
+    controller.update({ loop: true })
+    assert.equal([...animations][0].id, 'cycle')
+    controller.update({ loop: false })
+    assert.equal(animations.size, 0)
+    controller.destroy()
+})
+
+test('state tracks resolve settle using the same CSS override as an action', () => {
+    const layer = { ...icon.layers[0], cycles: { running: { ...motion, easing: 'settle' } } }
+    const { controller, animations, svg } = mount({}, { ...icon, layers: [layer] })
+    svg.querySelector('path').style.setProperty('--ease-settle', 'ease-out')
+    controller.update({ state: 'running' })
+    assert.equal([...animations][0].timing.easing, 'ease-out')
+    controller.destroy()
+})
+
+test('without Web Animations the last pose is visible and has no transition', async () => {
+    const { window } = new JSDOM('<svg width="16" height="16"></svg>')
+    const svg = window.document.querySelector('svg')
+    const controller = createAnimator(svg, icon, { delay: 200, loop: true })
+    controller.update({ state: 'done' })
+    await controller.play()
+    assert.equal(svg.querySelector('path').getAttribute('d'), 'M2 10H20')
+    assert.equal(svg.querySelector('path').style.transitionProperty, 'none')
+    assert.equal(svg.getAttribute('width'), '16')
+    controller.destroy()
+})
