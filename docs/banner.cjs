@@ -58,33 +58,58 @@ function caption(name, color) {
     return `<g transform="translate(${-(width + 26) / 2} 0)"><g transform="translate(0 -10) scale(${20 / 24})">${original}</g>${svg}</g>`
 }
 
-// Times in milliseconds. Strings select persistent poses, numbers trigger play().
+// Every cue uses milliseconds. A number triggers play(), a pair selects a pose.
+const duration = 8800
+const fps = 25
+const frameCount = (duration * fps) / 1000
 const timeline = [
     [
         'play-pause',
         [
-            [80, 'pause'],
-            [2480, 'play'],
+            [560, 'pause'],
+            [2680, 'play'],
+            [4640, 'pause'],
+            [6800, 'play'],
         ],
     ],
-    ['bell', [360, 2760]],
-    ['refresh', [720, 3120]],
-    ['layers', [1680, 4080]],
+    [
+        'bell',
+        [200, [1360, 'ringing'], [3340, 'muted'], [5840, 'enabled'], 6500],
+    ],
+    [
+        'refresh',
+        [
+            360,
+            [1000, 'refreshing'],
+            [3300, 'refreshed'],
+            [4440, 'idle'],
+            [4880, 'refreshing'],
+            [7180, 'failed'],
+            [8240, 'idle'],
+        ],
+    ],
+    ['layers', [1040, 2960, 5000, 7080]],
     [
         'square',
         [
-            [1360, 'checked'],
-            [3760, 'unchecked'],
+            [840, 'checked'],
+            [2440, 'mixed'],
+            [3880, 'unchecked'],
+            [5400, 'mixed'],
+            [6760, 'checked'],
+            [7960, 'unchecked'],
         ],
     ],
     [
         'gauge',
         [
             [0, 'low'],
-            [640, 'mid'],
-            [1120, 'high'],
-            [3380, 'mid'],
-            [3960, 'low'],
+            [720, 'mid'],
+            [1680, 'high'],
+            [4580, 'mid'],
+            [5680, 'low'],
+            [6640, 'mid'],
+            [7800, 'low'],
         ],
     ],
 ].map(([name, events], index) => {
@@ -92,15 +117,35 @@ const timeline = [
     const input = JSON.parse(
         fs.readFileSync(path.join(source, name + '.json'), 'utf8'),
     )
-    return {
-        icon: resolveIcon(input, { vadivam }),
-        events,
-        color,
-        label: caption(name, color),
+    const icon = resolveIcon(input, { vadivam })
+    const states = Object.keys(icon.states ?? {})
+    const cues = new Set(events.map((event) => event[1]).filter(Boolean))
+    if (events[0][0] !== 0) cues.add(icon.default)
+    if (
+        states.some((key) => !cues.has(key)) ||
+        [...cues].some((key) => key && !icon.states?.[key])
+    ) {
+        throw Error('Check state coverage for ' + name)
     }
+    const status = new Map(
+        [...states, 'play()'].map((key) => {
+            const { width, svg } = line(key, 500, 15, 5, color, 0)
+            return [
+                key,
+                `<g transform="translate(${-width / 2} 23)">${svg}</g>`,
+            ]
+        }),
+    )
+    const period = Math.max(
+        0,
+        ...[icon, ...icon.layers].map(({ motion }) =>
+            motion ? motion.duration + motion.delay : 0,
+        ),
+    )
+    return { icon, events, color, status, period, label: caption(name, color) }
 })
 
-function tile({ icon, events, color, label }, index, time) {
+function tile({ icon, events, color, label, status, period }, index, time) {
     let key = icon.default ?? ''
     let last = key
     let gesture = false
@@ -113,15 +158,23 @@ function tile({ icon, events, color, label }, index, time) {
         key = next ?? key
         elapsed = time - at
     }
-    const { paths, transform } = sampleIcon(icon, elapsed, last, key, gesture)
+    const loop = !gesture && icon.states?.[key]?.loop
+    const { paths, transform } = sampleIcon(
+        icon,
+        elapsed,
+        last,
+        key,
+        gesture,
+        loop ? period : undefined,
+    )
+    const current = !key || (gesture && elapsed < period) ? 'play()' : key
     const x = 778 + (index % 3) * 192
-    const y = 95 + Math.floor(index / 3) * 192
-    return `<g transform="translate(${x} ${y}) scale(4.25) translate(-12 -12) ${transform}" stroke="${color}">${paths}</g><g transform="translate(${x} ${y + 75})">${label}</g>`
+    const y = 84 + Math.floor(index / 3) * 192
+    return `<g transform="translate(${x} ${y}) scale(4.25) translate(-12 -12) ${transform}" stroke="${color}">${paths}</g><g transform="translate(${x} ${y + 72})">${label}${status.get(current)}</g>`
 }
-
 function frame(i) {
     const content = timeline
-        .map((entry, index) => tile(entry, index, i * 40))
+        .map((entry, index) => tile(entry, index, (i * 1000) / fps))
         .join('')
     return `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="428">
       <path fill="${black}" d="M0 0H660V416H0Z"/>
@@ -129,7 +182,7 @@ function frame(i) {
       ${type}
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">${content}</g>
       <rect y="416" width="1280" height="12" fill="#303038"/>
-      <rect y="416" width="${Math.round((1280 * i) / 119)}" height="12" fill="#fafafa"/>
+      <rect y="416" width="${Math.round((1280 * i) / (frameCount - 1))}" height="12" fill="#fafafa"/>
     </svg>`
 }
 async function render() {
@@ -137,7 +190,7 @@ async function render() {
         path.join(require('node:os').tmpdir(), 'animator-'),
     )
     try {
-        for (let i = 0; i < 120; i++)
+        for (let i = 0; i < frameCount; i++)
             await sharp(Buffer.from(frame(i)))
                 .png()
                 .toFile(path.join(dir, i + '.png'))
@@ -146,7 +199,7 @@ async function render() {
             '-v',
             'error',
             '-framerate',
-            '25',
+            String(fps),
             '-i',
             path.join(dir, '%d.png'),
             '-vf',
