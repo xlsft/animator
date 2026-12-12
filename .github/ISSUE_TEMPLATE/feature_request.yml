@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest a change to Animator
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to animate?
+      description: Include the sequence of interactions and where the existing API gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: How should it work?
+      description: A sketch, small JSON example or API call is enough.

@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a playback, rendering or integration problem
+labels: [bug]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: How can we reproduce it?
+      description: Include a minimal icon definition, the calls or props in order, and the timing between them. Remove private data.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What did you expect and what happened?
+      description: A short recording helps with motion issues.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Animator version, browser or Node version, OS, framework, reduced motion
+    validations:
+      required: true
