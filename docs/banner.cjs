@@ -176,13 +176,11 @@ function frame(i) {
     const content = timeline
         .map((entry, index) => tile(entry, index, (i * 1000) / fps))
         .join('')
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="428">
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="416">
       <path fill="${black}" d="M0 0H660V416H0Z"/>
       <path fill="${blue}" d="M660 0H1280V416H660Z"/>
       ${type}
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">${content}</g>
-      <rect y="416" width="1280" height="12" fill="#303038"/>
-      <rect y="416" width="${Math.round((1280 * i) / (frameCount - 1))}" height="12" fill="#fafafa"/>
     </svg>`
 }
 async function render() {
