@@ -127,6 +127,14 @@ const chart = resolveIcon({
 
 The resolver reads zero-based `<path d>` contours. It does not import styles, transforms or other SVG elements. In Nuxt, set `animator.collections` to `['vadivam']` to resolve sources at build time.
 
+## Authoring icons
+
+The [animate-icons skill](https://github.com/xlsft/animator/blob/main/.agents/skills/animate-icons/SKILL.md) covers path morphs, pivots, loops and playback checks. In a checkout, run `npm ci` and `npm run build`, then validate an icon and render it with the same helper used for the examples below.
+
+```sh
+node .agents/skills/animate-icons/scripts/preview.mjs examples/gauge.json gauge.gif
+```
+
 ## Previews
 
 | One shot · [layers.json](https://github.com/xlsft/animator/blob/main/examples/layers.json) | Named states · [gauge.json](https://github.com/xlsft/animator/blob/main/examples/gauge.json) |
