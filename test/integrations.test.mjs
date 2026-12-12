@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -37,5 +38,13 @@ test('Nuxt emits the resolved catalog and optional GIF previews render offline',
     const image = await readFile(gif)
     assert.equal(image.subarray(0, 6).toString(), 'GIF89a')
     assert.ok(image.includes(Buffer.from('NETSCAPE2.0')))
+    const { data, info } = await sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+    const rgb = (x, y) => {
+        const index = (y * info.width + x) * 3
+        return [...data.subarray(index, index + 3)]
+    }
+    assert.deepEqual(rgb(0, 0), [0, 0, 0])
+    assert.ok(rgb(0, 240).every((v, i) => Math.abs(v - [43, 127, 255][i]) <= 2))
+    assert.ok(Array.from({ length: 150 }, (_, x) => rgb(x + 20, 230)[0]).some(red => red > 210))
 })
 

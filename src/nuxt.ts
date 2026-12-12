@@ -32,7 +32,7 @@ export async function catalog(dir: string, collections: Collections, output?: st
         }
         const json = JSON.stringify(icon)
         if (output && (icon.states || icon.motion || icon.layers.some(l => l.motion))) {
-            const hash = createHash('sha256').update(json).digest('hex').slice(0, 16)
+            const hash = createHash('sha256').update('preview-v2:').update(json).digest('hex').slice(0, 16)
             const dest = join(output, name + '-' + hash + '.gif')
             if (!existsSync(dest)) await (await import('./preview.js')).render(name, icon, dest)
             entries.push('/** [Open GIF](' + pathToFileURL(dest).href + ') */')

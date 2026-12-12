@@ -1,6 +1,23 @@
+import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import type { Definition } from './types.js'
-import { escapeXml, sampleIcon } from './frame.js'
+import { sampleIcon } from './frame.js'
+
+const art: { logo: string, glyphs: Record<number, string>, units: number, advance: number } =
+    JSON.parse(readFileSync(new URL('./artwork.json', import.meta.url), 'utf8'))
+
+function measure(text: string, size: number) {
+    return Array.from(text).length * size * art.advance / art.units
+}
+
+function lettering(text: string, x: number, y: number, size: number) {
+    const scale = size / art.units
+    const glyphs = Array.from(text, (char, index) => {
+        const d = art.glyphs[char.codePointAt(0)!] ?? art.glyphs[63]
+        return d ? `<path transform="translate(${index * art.advance} 0)" d="${d}"/>` : ''
+    })
+    return `<g transform="translate(${x} ${y}) scale(${scale} ${-scale})">${glyphs.join('')}</g>`
+}
 
 /**
  * Render every named pose at both playback speeds in one GIF, merging consecutive holds.
@@ -14,8 +31,6 @@ export async function render(name: string, icon: Definition, output: string): Pr
     const action = Math.max(0, ...[icon, ...icon.layers].map(({ motion }) => motion ? motion.duration + motion.delay : 0))
     if (!state && !action) throw new Error('Preview requires a motion track or named states')
     const intro = state && action ? action + 480 : 0
-    const bg = state ? '#151515' : '#fafafa'
-    const fg = state ? '#fafafa' : '#151515'
     const names = state ? [icon.default, ...Object.keys(icon.states).filter(key => key !== icon.default)] : []
     let total = 0
     const steps = names.map(key => {
@@ -31,22 +46,23 @@ export async function render(name: string, icon: Definition, output: string): Pr
         return { key, start, period }
     })
     const length = state ? intro + total + 400 : Math.max(2400, action + 480)
-    const label = 'Animator'
-    const inset = 27
+    const inset = 26
     const right = 800 - inset
-    // Reserve the widest caption for both speeds so the timeline stays still.
     const captions = [...names, 'play'].map(key => `0.5× / ${key}`)
-    const measure = async (text: string) => {
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="32"><text y="22" font-family="sans-serif" font-size="16">${escapeXml(text)}</text></svg>`
-        return (await sharp(Buffer.from(svg)).trim().toBuffer({ resolveWithObject: true })).info.width
+    const size = Math.min(18, 220 / Math.max(...captions.map(text => measure(text, 1))))
+    const end = right - Math.max(...captions.map(text => measure(text, size))) - 32
+    const first = inset + 187 + 32
+    const left = intro ? first + 38 : first
+    const ticks = steps.slice(1).map(({ start }) =>
+        `<rect x="${left + (end - left) * start / total - 1.5}" y="280" width="3" height="16"/>`).join('')
+    const titleSize = Math.min(23, 740 / Math.max(1, measure(name, 1)))
+    const title = lettering(name, (800 - measure(name, titleSize)) / 2, 226, titleSize)
+    const definitions = new Map<string, string>()
+    function reuse(svg: string) {
+        if (!definitions.has(svg)) definitions.set(svg, 'item' + definitions.size)
+        return `<use xlink:href="#${definitions.get(svg)}"/>`
     }
-    const title = inset + await measure(label)
-    const status = right - Math.max(...await Promise.all(captions.map(measure)))
-    const gap = 44
-    const first = title + gap + 15
-    const left = intro ? first + 46 : first
-    const end = status - gap - 15
-    const ticks = steps.slice(1).map(({ start }) => `<path d="M${left + (end - left) * start / total} 280v16"/>`).join('')
+    const logo = reuse(`<path transform="translate(${inset} 279.5) scale(.11)" d="${art.logo}"/>`)
     const frames: string[] = []
     const delay: number[] = []
     const width = 640
@@ -63,16 +79,19 @@ export async function render(name: string, icon: Definition, output: string): Pr
             const ms = gesture ? time - 240 : clock - (step?.start ?? total)
             const progress = state ? Math.min(1, clock / total) : Math.max(0, Math.min(1, ms / action))
             const { paths, transform } = sampleIcon(icon, ms, last, key, gesture, step?.period)
-            const frame = `<g font-family="sans-serif" fill="${fg}">
-                <rect width="800" height="256" fill="${bg}"/>
-                <g transform="translate(328 38) scale(6) ${transform}" fill="none" stroke="${fg}" stroke-linecap="round" stroke-linejoin="round">${paths}</g>
-                <text x="400" y="222" font-size="22" text-anchor="middle">${escapeXml(name)}</text>
-                <rect y="256" width="800" height="64"/>
-                <g fill="${bg}" font-size="16">
-                    <text x="${inset}" y="294">${label}</text>
-                    <g stroke="${bg}" fill="none" opacity=".24">${intro ? `<circle cx="${first}" cy="288" r="15"/>` : ''}<path d="M${left} 288H${end}"/><circle cx="${left}" cy="288" r="15"/><circle cx="${end}" cy="288" r="15"/>${ticks}</g>
-                    <circle cx="${clock < 0 ? first : left + (end - left) * progress}" cy="288" r="15"/>
-                    <text x="${right}" y="294" text-anchor="end">${speed}× / ${gesture ? 'play' : escapeXml(key)}</text>
+            const caption = `${speed}× / ${gesture ? 'play' : key}`
+            const frame = `<g fill="#fff">
+                <rect width="800" height="256" fill="#000"/>
+                <g transform="translate(328 38) scale(6) ${transform}" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${paths}</g>
+                ${reuse(title)}
+                <rect y="256" width="800" height="64" fill="#2b7fff"/>
+                <g fill="#fff">
+                    ${logo}
+                    <rect x="${left}" y="283" width="${end - left}" height="10" opacity=".24"/>
+                    ${intro ? `<rect x="${first}" y="283" width="26" height="10" opacity="${gesture ? 1 : .24}"/>` : ''}
+                    <rect x="${left}" y="283" width="${(end - left) * Math.max(0, progress)}" height="10"/>
+                    <g fill="#2b7fff">${ticks}</g>
+                    ${reuse(lettering(caption, right - measure(caption, size), 294, size))}
                 </g>
             </g>`
             if (frame === frames.at(-1)) {
@@ -85,15 +104,16 @@ export async function render(name: string, icon: Definition, output: string): Pr
     }
 
     // Keep each SVG strip below the rasterizer's dimension limit.
+    const defs = [...definitions].map(([svg, id]) => `<g id="${id}">${svg}</g>`).join('')
     const strips: Buffer[] = []
     for (let offset = 0; offset < frames.length; offset += 80) {
         const batch = frames.slice(offset, offset + 80)
         const strip = batch.map((frame, i) => `<g transform="translate(0 ${320 * i})">${frame}</g>`).join('')
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height * batch.length}" viewBox="0 0 800 ${320 * batch.length}">${strip}</svg>`
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height * batch.length}" viewBox="0 0 800 ${320 * batch.length}"><defs>${defs}</defs>${strip}</svg>`
         strips.push(await sharp(Buffer.from(svg)).removeAlpha().raw().toBuffer())
     }
     await sharp(Buffer.concat(strips), { raw: { width, height: height * frames.length, channels: 3, pageHeight: height } })
-        .gif({ delay, loop: 0, effort: 2, colours: 64, dither: 0 }).toFile(output)
+        .gif({ delay, loop: 0, effort: 2, colours: 128, dither: 0 }).toFile(output)
 }
 
 
