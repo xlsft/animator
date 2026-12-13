@@ -304,7 +304,8 @@ export function createAnimator(svg: SVGSVGElement, icon: Definition, initial: Op
             reduced?.removeEventListener('change', preference)
             for (const animation of owned) animation.cancel()
             owned.clear()
-            root.remove()
+            // Hydrated paths belong to the renderer and may still be fading out.
+            if (!hydrate) root.remove()
         },
     }
 }

@@ -66,6 +66,18 @@ test('play holds the current pose and only the latest state survives', async () 
     assert.equal(svg.children.length, 0)
 })
 
+test('destroy preserves renderer-owned paths until the leave transition ends', () => {
+    const { window } = new JSDOM('<svg><g><path/><path/></g></svg>')
+    const svg = window.document.querySelector('svg')
+    const group = svg.firstElementChild
+    const path = group.firstElementChild
+    const controller = createAnimator(svg, icon, { state: 'done' })
+    controller.destroy()
+    assert.equal(svg.firstElementChild, group)
+    assert.equal(group.firstElementChild, path)
+    assert.equal(path.getAttribute('d'), 'M2 10H20')
+})
+
 test('loop delay and speed are independent, reduced motion stops playback', () => {
     const { media, window, animations, controller, svg } = mount({ loop: true, delay: 100, speed: 2 })
     assert.equal([...animations][0].timing.duration, 225)
