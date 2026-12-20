@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/xlsft/animator"><img src="https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/banner.gif?v=eaaa6b3a49b0" alt="xlsft’s animator. Six SVG icons playing, ringing, syncing, separating, checking and measuring." width="100%"></a>
+  <a href="https://github.com/xlsft/animator"><img src="https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/banner.gif?v=f8dfe2f4fe4e" alt="xlsft’s animator. Six SVG icons playing, ringing, syncing, separating, checking and measuring." width="100%"></a>
 </p>
 
 **xlsft\`s animator** gives SVG icons actions and named states. Ring a bell once, keep a sync indicator spinning while a request runs, then draw a check when it succeeds. One JSON file describes each icon. Your application decides what happens next.
