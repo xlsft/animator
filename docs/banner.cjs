@@ -1,6 +1,4 @@
-// From the repository root, with FFmpeg on PATH:
-// npm install --no-save --package-lock=false @fontsource/cascadia-code fontkit @iconify-json/vadivam@1.2.9
-// npm run build && node docs/banner.cjs /path/to/assets/animations
+// npm ci && npm run build && node docs/banner.cjs [frames-directory] (requires FFmpeg)
 const { createHash } = require('node:crypto')
 const sharp = require('sharp')
 const { openSync } = require('fontkit')
@@ -11,7 +9,7 @@ const brand = fs
     .readFileSync('docs/assets/logo-full.svg', 'utf8')
     .replace(
         /^<svg[^>]*>/,
-        '<g transform="translate(56 132) scale(.3218)" fill="none">',
+        '<g transform="translate(56 157) scale(.326)" fill="none">',
     )
     .replace('</svg>', '</g>')
 
@@ -38,161 +36,81 @@ function line(text, weight, size, baseline, color, left = 56) {
         svg: `<g transform="translate(${left} ${baseline}) scale(${ratio} ${-ratio})" fill="${color}">${paths.join('')}</g>`,
     }
 }
-const type =
-    brand +
-    line('Give your icons a pulse.', 600, 30, 241, '#fafafa').svg +
-    line('TypeScript / Vue / Nuxt / React / Svelte', 400, 21, 282, '#a1a1aa')
-        .svg
-const black = '#0a0a0c',
-    white = '#fafafa',
-    blue = '#2b7fff'
-const { resolveIcon } = require('../dist/index.js')
+
 const { sampleIcon } = require('../dist/frame.js')
-const { icons: vadivam } = require('@iconify-json/vadivam')
-const source = process.argv[2]
-if (!source) throw Error('Pass the path to the motion JSON directory.')
-
-function caption(name, color) {
-    const slug = { 'play-pause': 'play', refresh: 'refresh-cw' }[name] ?? name
-    const original = vadivam.icons[slug].body.replaceAll('currentColor', color)
-    const { width, svg } = line('vadivam:' + slug, 600, 15, 5, color, 26)
-    return `<g transform="translate(${-(width + 26) / 2} 0)"><g transform="translate(0 -10) scale(${20 / 24})">${original}</g>${svg}</g>`
-}
-
-// Every cue uses milliseconds. A number triggers play(), a pair selects a pose.
-const duration = 8800
+const curve = require('../examples/bezier.json')
+const duration = curve.layers[0].motion.duration
 const fps = 25
-const frameCount = (duration * fps) / 1000
-const timeline = [
-    [
-        'play-pause',
-        [
-            [560, 'pause'],
-            [2680, 'play'],
-            [4640, 'pause'],
-            [6800, 'play'],
-        ],
-    ],
-    [
-        'bell',
-        [200, [1360, 'ringing'], [3340, 'muted'], [5840, 'enabled'], 6500],
-    ],
-    [
-        'refresh',
-        [
-            360,
-            [1000, 'refreshing'],
-            [3300, 'refreshed'],
-            [4440, 'idle'],
-            [4880, 'refreshing'],
-            [7180, 'failed'],
-            [8240, 'idle'],
-        ],
-    ],
-    ['layers', [1040, 2960, 5000, 7080]],
-    [
-        'square',
-        [
-            [840, 'checked'],
-            [2440, 'mixed'],
-            [3880, 'unchecked'],
-            [5400, 'mixed'],
-            [6760, 'checked'],
-            [7960, 'unchecked'],
-        ],
-    ],
-    [
-        'gauge',
-        [
-            [0, 'low'],
-            [720, 'mid'],
-            [1680, 'high'],
-            [4580, 'mid'],
-            [5680, 'low'],
-            [6640, 'mid'],
-            [7800, 'low'],
-        ],
-    ],
-].map(([name, events]) => {
-    const color = white
-    const input = JSON.parse(
-        fs.readFileSync(path.join(source, name + '.json'), 'utf8'),
-    )
-    const icon = resolveIcon(input, { vadivam })
-    const states = Object.keys(icon.states ?? {})
-    const cues = new Set(events.map((event) => event[1]).filter(Boolean))
-    if (events[0][0] !== 0) cues.add(icon.default)
-    if (
-        states.some((key) => !cues.has(key)) ||
-        [...cues].some((key) => key && !icon.states?.[key])
-    ) {
-        throw Error('Check state coverage for ' + name)
-    }
-    const status = new Map(
-        [...states, 'play()'].map((key) => {
-            const { width, svg } = line(key, 500, 15, 5, color, 0)
-            return [
-                key,
-                `<g transform="translate(${-width / 2} 23)">${svg}</g>`,
-            ]
-        }),
-    )
-    const period = Math.max(
-        0,
-        ...[icon, ...icon.layers].map(({ motion }) =>
-            motion ? motion.duration + motion.delay : 0,
-        ),
-    )
-    return { icon, events, color, status, period, label: caption(name, color) }
-})
+const frameCount = duration * fps / 1000
+const round = n => Math.round(n * 100) / 100
 
-function tile({ icon, events, color, label, status, period }, index, time) {
-    let key = icon.default ?? ''
-    let last = key
-    let gesture = false
-    let elapsed = 0
-    for (const event of events) {
-        const [at, next] = Array.isArray(event) ? event : [event, null]
-        if (time < at) break
-        last = at === 0 ? next : key
-        gesture = next === null
-        key = next ?? key
-        elapsed = time - at
+// Derive both handles and the tracing point from Animator's interpolated cubic.
+function sample(i) {
+    const { paths } = sampleIcon(curve, duration * i / frameCount, '', '', true)
+    const d = paths.match(/ d="([^"]+)"/)[1]
+    const [x, y, a, b, c, e, u, v] = d.match(/[\d.]+/g).map((n, j) =>
+        round((Number(n) - 12) * (j % 2 ? 12 : 20)))
+    const t = (1 + Math.sin(2 * Math.PI * i / frameCount)) / 2
+    const s = 1 - t
+    const at = (p, q, r, end) => round(s ** 3 * p + 3 * s * s * t * q + 3 * s * t * t * r + t ** 3 * end)
+    return {
+        curve: `M${x} ${y}C${a} ${b} ${c} ${e} ${u} ${v}`,
+        guides: `M${x} ${y}L${a} ${b}M${u} ${v}L${c} ${e}`,
+        a, b, c, e, px: at(x, a, c, u), py: at(y, b, e, v),
     }
-    const loop = !gesture && icon.states?.[key]?.loop
-    const { paths, transform } = sampleIcon(
-        icon,
-        elapsed,
-        last,
-        key,
-        gesture,
-        loop ? period : undefined,
-    )
-    const current = !key || (gesture && elapsed < period) ? 'play()' : key
-    const x = 778 + (index % 3) * 192
-    const y = 84 + Math.floor(index / 3) * 192
-    return `<g transform="translate(${x} ${y}) scale(4.25) translate(-12 -12) ${transform}" stroke="${color}">${paths}</g><g transform="translate(${x} ${y + 72})">${label}${status.get(current)}</g>`
 }
-function frame(i) {
-    const content = timeline
-        .map((entry, index) => tile(entry, index, (i * 1000) / fps))
-        .join('')
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="416">
-      <path fill="${black}" d="M0 0H660V416H0Z"/>
-      <path fill="${blue}" d="M660 0H1280V416H660Z"/>
-      ${type}
-      <g fill="none" stroke-linecap="round" stroke-linejoin="round">${content}</g>
-    </svg>`
+const frames = Array.from({ length: frameCount }, (_, i) => sample(i))
+const header = `
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="416" viewBox="0 0 1280 416">
+<title>xlsft’s animator</title>
+<defs>
+  <pattern id="grid" width="80" height="80" x="10" y="48" patternUnits="userSpaceOnUse">
+    <path d="M0 20H80M0 40H80M0 60H80M20 0V80M40 0V80M60 0V80" stroke="white" opacity=".085"/>
+    <path d="M0 80V0H80" fill="none" stroke="white" stroke-width="2" opacity=".17"/>
+  </pattern>
+</defs>
+<path fill="#09090B" d="M0 0H1280V416H0Z"/>
+<path fill="#2B7FFF" d="M660 0H1280V416H660Z"/>
+${brand}
+${line('TypeScript / React / Svelte / Vue / Nuxt', 500, 19, 258, '#A1A1AA').svg}
+<path fill="url(#grid)" d="M660 0H1280V416H660Z"/>
+<g transform="translate(970 208)" stroke="white" fill="none">
+  <path d="M-286-168v-16h16M286-168v-16h-16M-286 168v16h16M286 168v16h-16" stroke-width="2" opacity=".8"/>
+  <path d="M-250 0H250M0-164V164M-200-140V140M200-140V140M-242-72H242M-242 72H242" opacity=".42" stroke-dasharray="5 6"/>
+  <path d="M-200 110V156M200 110V156M-200 144H200M-208 152l16-16M192 152l16-16M-250 72H-220M-250-72H-220M-238 72V-72M-246 80l16-16M-246-64l16-16" opacity=".75"/>
+  <path d="M-200 72L200-72" opacity=".45" stroke-dasharray="4 5"/>
+`
+
+function banner(frame, animated = false) {
+    function element(tag, style, attrs) {
+        const keys = Object.entries(attrs)
+        const initial = keys.map(([name, key]) => `${name}="${frame[key]}"`).join(' ')
+        const tracks = animated ? keys.map(([name, key]) => {
+            const values = [...frames, frames[0]].map(f => f[key]).join(';')
+            return `<animate attributeName="${name}" dur="${duration}ms" repeatCount="indefinite" values="${values}"/>`
+        }).join('') : ''
+        return `<${tag} ${style} ${initial}>${tracks}</${tag}>`
+    }
+    const handle = 'r="8" fill="#2B7FFF" stroke-width="3"'
+    return `${header}
+  ${element('path', 'stroke-width="2"', { d: 'guides' })}
+  ${element('circle', handle, { cx: 'a', cy: 'b' })}
+  ${element('circle', handle, { cx: 'c', cy: 'e' })}
+  ${element('path', 'stroke-width="6"', { d: 'curve' })}
+  <path d="M-209 63h18v18h-18ZM191-81h18v18h-18Z" fill="#2B7FFF" stroke-width="4"/>
+  ${element('circle', 'r="15" fill="#2B7FFF" stroke-width="2"', { cx: 'px', cy: 'py' })}
+  ${element('circle', 'r="8" fill="white"', { cx: 'px', cy: 'py' })}
+</g>
+</svg>\n`
 }
+
 async function render() {
-    const dir = fs.mkdtempSync(
-        path.join(require('node:os').tmpdir(), 'animator-'),
-    )
+    fs.writeFileSync('docs/assets/banner.svg', banner(frames[0], true))
+    const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'animator-'))
     try {
-        for (let i = 0; i < frameCount; i++)
-            await sharp(Buffer.from(frame(i)))
-                .png()
-                .toFile(path.join(dir, i + '.png'))
+        for (const [i, frame] of frames.entries())
+            await sharp(Buffer.from(banner(frame))).png().toFile(path.join(dir, i + '.png'))
+        if (process.argv[2]) fs.cpSync(dir, process.argv[2], { recursive: true })
         execFileSync('ffmpeg', [
             '-y',
             '-v',

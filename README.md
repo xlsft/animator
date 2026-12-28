@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/xlsft/animator"><img src="https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/banner.gif?v=f8dfe2f4fe4e" alt="xlsft’s animator. Six SVG icons playing, ringing, syncing, separating, checking and measuring." width="100%"></a>
+  <a href="https://github.com/xlsft/animator"><img src="https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/banner.gif?v=e21b8ef54af1" alt="xlsft’s animator. A point follows a changing Bézier curve on a blueprint." width="100%"></a>
 </p>
 
 **xlsft\`s animator** animates SVG graphics with TypeScript. Morph a curve, draw a chart line by line, or bring a logo to life. Describe paths, layers and keyframes in JSON, then use your application state to trigger transitions or loop a sequence.
@@ -196,6 +196,8 @@ const chart = resolveIcon({
 The resolver reads zero-based `<path d>` contours. It does not import styles, transforms or other SVG elements. In Nuxt, set `animator.collections` to `['vadivam']` to resolve sources at build time.
 
 ## Authoring SVG animations
+
+The [animated blueprint](https://github.com/xlsft/animator/blob/main/docs/assets/banner.svg) uses [one motion track](https://github.com/xlsft/animator/blob/main/examples/bezier.json). The [banner generator](https://github.com/xlsft/animator/blob/main/docs/banner.cjs) samples the curve with Animator and draws its handles and tracing point at each frame.
 
 The [animate-icons skill](https://github.com/xlsft/animator/blob/main/.agents/skills/animate-icons/SKILL.md) covers path morphs, pivots, loops and playback checks. In a checkout, run `npm ci` and `npm run build`, then validate an icon and render it with the same helper used for the examples below.
 

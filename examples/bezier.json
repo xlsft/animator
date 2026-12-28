@@ -1,0 +1,20 @@
+{
+    "origin": "12px 12px",
+    "layers": [
+        {
+            "d": "M2 18C6 1 18 23 22 6",
+            "motion": {
+                "duration": 4000,
+                "delay": 0,
+                "easing": "ease-in-out",
+                "frames": [
+                    { "transform": "none", "d": "path(\"M2 18C6 1 18 23 22 6\")" },
+                    { "transform": "none", "d": "path(\"M2 18C12 20 9 4 22 6\")" },
+                    { "transform": "none", "d": "path(\"M2 18C20 3 4 21 22 6\")" },
+                    { "transform": "none", "d": "path(\"M2 18C3 8 12 3 22 6\")" },
+                    { "transform": "none", "d": "path(\"M2 18C6 1 18 23 22 6\")" }
+                ]
+            }
+        }
+    ]
+}
