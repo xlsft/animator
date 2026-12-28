@@ -207,9 +207,9 @@ node .agents/skills/animate-icons/scripts/preview.mjs examples/gauge.json gauge.
 
 | One shot / [layers.json](https://github.com/xlsft/animator/blob/main/examples/layers.json) | Named states / [gauge.json](https://github.com/xlsft/animator/blob/main/examples/gauge.json) |
 | --- | --- |
-| ![Layers separate and settle back into a stack](https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/layers.gif?v=bf5eac2880eb) | ![Gauge needle moves through low, mid and high and vibrates at high](https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/gauge.gif?v=55a231eeed42) |
+| ![Layers separate and settle back into a stack](https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/layers.gif?v=bf5eac2880eb) | ![Gauge needle moves through low, mid and high and vibrates at high](https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/gauge.gif?v=3a7058c3e7dc) |
 
-Both GIFs play at normal speed and half speed. The short segment on the gauge timeline marks a one-shot gesture. The longer segments show the named states, including three cycles of the high-state tremor.
+Both GIFs play at normal speed and half speed. Each short segment plays a gesture immediately before its longer state segment. States without a gesture get a single long segment. The high-state tremor runs for three cycles.
 
 Install `sharp` and run this in Node.js to share a GIF without starting a browser.
 
