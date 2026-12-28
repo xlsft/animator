@@ -2,7 +2,7 @@
   <a href="https://github.com/xlsft/animator"><img src="https://raw.githubusercontent.com/xlsft/animator/main/docs/assets/banner.gif?v=f8dfe2f4fe4e" alt="xlsft’s animator. Six SVG icons playing, ringing, syncing, separating, checking and measuring." width="100%"></a>
 </p>
 
-**xlsft\`s animator** gives SVG icons actions and named states. Ring a bell once, keep a sync indicator spinning while a request runs, then draw a check when it succeeds. One JSON file describes each icon. Your application decides what happens next.
+**xlsft\`s animator** animates SVG graphics with TypeScript. Morph a curve, draw a chart line by line, or bring a logo to life. Describe paths, layers and keyframes in JSON, then use your application state to trigger transitions or loop a sequence.
 
 The TypeScript core has no runtime dependencies. React, Svelte, Vue, Nuxt and offline GIF rendering are separate entry points.
 
@@ -61,10 +61,10 @@ Call `icon.destroy()` when the host unmounts. The SVG inherits `currentColor` an
 
 | Intent | Definition | Controller |
 | --- | --- | --- |
-| Run a gesture once | Add a `motion` track to the icon or a layer | `await icon.play()` |
+| Run a gesture once | Add a `motion` track to the whole SVG or a layer | `await icon.play()` |
 | Keep a pose | Declare `states`, `default` and `transition` | `icon.update({ state: 'checked' })` |
-| Toggle a binary icon | Set `active` to the second state’s name | `icon.update({ active: true })` |
-| Play a different gesture for each state | Set `actions[stateName]` on the icon or a layer | `await icon.play()` |
+| Toggle between two states | Set `active` to the second state’s name | `icon.update({ active: true })` |
+| Play a different gesture for each state | Set `actions[stateName]` on the whole SVG or a layer | `await icon.play()` |
 | Repeat a gesture | Supply a motion track | `icon.update({ loop: true, delay: 500 })` |
 | Spin until work finishes | Give a state `loop: true` and a layer a matching `cycles` track | Switch to that state, then send the result |
 | Adjust tempo | Durations are in milliseconds | `icon.update({ speed: 1.5 })` |
@@ -118,7 +118,7 @@ export function Complete() {
 }
 ```
 
-Use `createCatalog({ check })` for name-based rendering. A ref from `useRef<Handle>(null)` exposes `ref.current?.play()` on icons with a gesture.
+Use `createCatalog({ check })` for name-based rendering. A ref from `useRef<Handle>(null)` exposes `ref.current?.play()` on animations with a gesture.
 
 ## Svelte
 
@@ -195,7 +195,7 @@ const chart = resolveIcon({
 
 The resolver reads zero-based `<path d>` contours. It does not import styles, transforms or other SVG elements. In Nuxt, set `animator.collections` to `['vadivam']` to resolve sources at build time.
 
-## Authoring icons
+## Authoring SVG animations
 
 The [animate-icons skill](https://github.com/xlsft/animator/blob/main/.agents/skills/animate-icons/SKILL.md) covers path morphs, pivots, loops and playback checks. In a checkout, run `npm ci` and `npm run build`, then validate an icon and render it with the same helper used for the examples below.
 
